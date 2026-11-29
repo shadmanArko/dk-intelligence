@@ -19,9 +19,9 @@ LABEL org.opencontainers.image.title="dk-intelligence intel-api" \
       org.opencontainers.image.source="https://github.com/shadmanArko/dk-intelligence" \
       org.opencontainers.image.revision="${GIT_SHA}" \
       org.opencontainers.image.created="${BUILD_DATE}"
-# Debian fixes for the base image's HIGH CVEs (apt 3.0.3, zlib1g; scan gate, CVE-2026-109518 / CVE-2026-85091).
+# Debian fixes for the base image's HIGH CVEs (apt 3.0.3, zlib1g, libzstd1; scan gate, CVE-2026-124851, CVE-2026-109518 / CVE-2026-85091).
 RUN apt-get update \
- && apt-get install -y --only-upgrade apt zlib1g \
+ && apt-get install -y --only-upgrade apt zlib1g libzstd1 \
  && rm -rf /var/lib/apt/lists/*
 # pip (with its vendored urllib3 / msgpack) is not used at runtime: removing it removes its vulnerabilities too.
 RUN python -m pip uninstall -y pip \
@@ -62,7 +62,7 @@ LABEL org.opencontainers.image.title="dk-intelligence intel-mcp" \
       org.opencontainers.image.revision="${GIT_SHA}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 RUN apt-get update \
- && apt-get install -y --only-upgrade apt zlib1g \
+ && apt-get install -y --only-upgrade apt zlib1g libzstd1 \
  && rm -rf /var/lib/apt/lists/*
 RUN python -m pip uninstall -y pip \
  && rm -rf /usr/local/lib/python3.13/ensurepip /root/.cache \
