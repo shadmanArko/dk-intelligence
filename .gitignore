@@ -16,3 +16,5 @@ htmlcov/
 lab/agentic-slice/runs/
 lab/agentic-slice/proposals.json
 lab/agentic-slice/eval/
+.mip_reader_password
+.env.pre-*

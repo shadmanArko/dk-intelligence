@@ -56,11 +56,15 @@ def template_registry(vocab: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def candidates(cfg: StudioConfig, registry: dict[str, dict[str, Any]], idea_format: str) -> list[str]:
     """The templates that can make this format: video templates that render at its size, slide templates that have its
-    size. Sorted, so a fixed registry always gives the same list."""
+    size. Sorted, so a fixed registry always gives the same list. Video is narrowed to craft.yaml's video_templates
+    when the engine has any of them."""
     route = cfg.routes.formats[idea_format]
     if route.make == "video":
         size = route.render[1]
-        return sorted(n for n, m in registry.items() if m.get("family") == "video" and size in m.get("formats", []))
+        names = sorted(n for n, m in registry.items() if m.get("family") == "video" and size in m.get("formats", []))
+        # the owner's style choice (craft.yaml director.video_templates); an engine without those templates keeps all
+        allowed = [n for n in names if n in cfg.craft.director.video_templates]
+        return allowed or names
     size = SLIDE_SIZE.get(idea_format, "album")
     return sorted(n for n, m in registry.items() if m.get("family") == "slides" and size in m.get("formats", []))
 
@@ -122,6 +126,7 @@ def settle(
     previous: str | None,
     seed: str,
     total: int,
+    variant_used: Counter[str] | None = None,
 ) -> dict[str, Any]:
     """The director's wish (or none) made valid and varied. Returns {template, variant, adjusted: [reasons]}."""
     adjusted: list[str] = []
@@ -141,9 +146,14 @@ def settle(
         template = _pick(sorted(t for t in fresh if used[t] == least), seed)
     variants = [str(v) for v in registry.get(template, {}).get("variants", [])]
     variant = str((wanted or {}).get("variant") or "") if template == str((wanted or {}).get("template") or "") else ""
-    if variants and (variant not in variants or variant == last_variant.get(template)):
-        rest = [v for v in variants if v != last_variant.get(template)] or variants
-        variant = _pick(rest, seed + template)
+    # a run spreads the looks: only the least-used variants of this template are open (never the one just used)
+    counts = variant_used or Counter()
+    open_ = [v for v in variants if v != last_variant.get(template)] or variants
+    if variant_used is not None and open_:
+        least = min(counts[f"{template}/{v}"] for v in open_)
+        open_ = [v for v in open_ if counts[f"{template}/{v}"] == least]
+    if variants and variant not in open_:
+        variant = _pick(open_, seed + template)
         adjusted.append(f"variant set to {variant}")
     elif not variants:
         variant = ""
@@ -169,6 +179,7 @@ def plan_treatments(
     """A treatment for every idea that has an angle. One director call per day; code settles each answer."""
     used: Counter[str] = Counter(r["template"] for r in variety.recent())
     last_variant: dict[str, str] = {r["template"]: r["variant"] for r in variety.rows if r.get("variant")}
+    variant_used: Counter[str] = Counter()  # this run's looks, so they spread evenly over the plan
     live = [i for i in ideas if "angle" in state.idea(i.idea_id) and not state.held_whole(i.idea_id)]
     total = len(live)
     previous: str | None = variety.rows[-1]["template"] if variety.rows else None
@@ -200,6 +211,7 @@ def plan_treatments(
             row = state.idea(i.idea_id)
             if row.get("treatment"):
                 used[row["treatment"]["template"]] += 1
+                variant_used[f"{row['treatment']['template']}/{row['treatment'].get('variant')}"] += 1
                 previous = row["treatment"]["template"]
                 continue
             options = candidates(cfg, registry, i.format) or [
@@ -208,7 +220,16 @@ def plan_treatments(
                 )
             ]
             chosen = settle(
-                cfg, wished.get(i.idea_id), options, registry, used, last_variant, previous, i.job_id, total
+                cfg,
+                wished.get(i.idea_id),
+                options,
+                registry,
+                used,
+                last_variant,
+                previous,
+                i.job_id,
+                total,
+                variant_used,
             )
             wish = wished.get(i.idea_id) or {}
             request = str(wish.get("style_request") or "").strip()
@@ -220,5 +241,6 @@ def plan_treatments(
             state.update(i.idea_id, treatment=treatment)
             used[chosen["template"]] += 1
             last_variant[chosen["template"]] = chosen["variant"]
+            variant_used[f"{chosen['template']}/{chosen['variant']}"] += 1
             previous = chosen["template"]
             log.emit(i.idea_id, "treatment", **{k: v for k, v in treatment.items() if k != "why"})

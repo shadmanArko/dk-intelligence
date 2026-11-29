@@ -100,6 +100,8 @@ class DirectorCfg(_Strict):
     max_template_share: float = Field(gt=0, le=1)  # no template may take more than this share of the plan
     recent_window: int = Field(ge=0, le=100)  # how many earlier posts' templates the director is told about
     defaults: dict[str, str]  # family (video | slides) → the template used when the registry or the director gives none
+    # the only video templates the director may choose, when the engine offers any of them; empty = every video template
+    video_templates: list[str] = []
 
 
 class CraftCfg(_Strict):

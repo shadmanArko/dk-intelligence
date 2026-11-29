@@ -12,6 +12,7 @@ documents and queries are always encoded the way the model was trained.
 from __future__ import annotations
 
 import hashlib
+import os
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -105,9 +106,10 @@ class SentenceTransformerEmbedder:
 
 
 class OllamaEmbedder:
-    def __init__(self, key: str, url: str = "http://127.0.0.1:11434", batch_size: int = 32) -> None:
+    def __init__(self, key: str, url: str | None = None, batch_size: int = 32) -> None:
         import httpx
 
+        url = url or os.environ.get("INTEL_OLLAMA_URL", "http://127.0.0.1:11435")  # server Ollama via tunnel
         self.spec = MODELS[key]
         self.name = key
         self.tag = self.spec.name.removeprefix("ollama:")

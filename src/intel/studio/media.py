@@ -25,7 +25,15 @@ REELS = Path(
     os.environ.get("DK_REELS_DIR") or REPO.parent / "dhaka-kacchi-reels"
 )  # a sibling folder; the path has spaces
 LEDGER = REPO / "data" / "lab" / "asset-ledger.json"
-SHORT = {"instagram": "ig", "facebook": "fb", "tiktok": "tt", "youtube": "yt", "threads": "th", "linkedin": "li"}
+SHORT = {
+    "instagram": "ig",
+    "facebook": "fb",
+    "tiktok": "tt",
+    "youtube": "yt",
+    "threads": "th",
+    "linkedin": "li",
+    "x": "x",
+}
 CONTENT_SPEC_VERSION = 1  # contracts/registry.yaml reels.content_spec
 MANIFEST_VERSION = 1  # contracts/registry.yaml reels.manifest
 RECENT_JOBS = 12  # footage used in the last 12 jobs is avoided when something else fits
@@ -317,10 +325,14 @@ class AssetLedger:
         self.rows: list[dict[str, Any]] = json.loads(self.path.read_text()) if self.path.exists() else []
 
     def recent(self) -> list[str]:
-        seen: list[str] = []
+        """Oldest use first, each asset at its LAST use: the reels engine reads the position as how recently it was
+        used, and falls back to the one used longest ago when everything is on the list."""
+        seen: dict[str, None] = {}
         for row in self.rows[-self.recent_jobs :]:
-            seen += [a for a in row["assets"] if a not in seen]
-        return seen
+            for a in row["assets"]:
+                seen.pop(a, None)
+                seen[a] = None
+        return list(seen)
 
     def record(self, jid: str, assets: list[str], now: dt.datetime | None = None) -> None:
         self.rows = [r for r in self.rows if r["job_id"] != jid] + [

@@ -295,6 +295,13 @@ class Studio:
             if self.publisher.post(idea.job_id):
                 self.state.hold(idea.idea_id, f"already handed over as {idea.job_id} (to redo a rejected one, run with "
                                 "--suffix r2)", code="exists")  # fmt: skip
+                continue
+            # a redo (--suffix) only replaces a slot whose first post was cancelled; a live one is never doubled
+            base = slots.job_id(idea.date, idea.n) if self.opts.suffix else ""
+            first = self.publisher.post(base) if base else None
+            if first and first.get("summary") != "cancelled":
+                self.state.hold(idea.idea_id, f"{base} is still live ({first.get('summary')}): nothing to redo",
+                                code="exists")  # fmt: skip
 
     # ---------- production ----------
 

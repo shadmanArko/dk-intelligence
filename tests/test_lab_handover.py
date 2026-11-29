@@ -90,6 +90,10 @@ class FakePublisher:
         self.fail_next: list[int] = []  # statuses to answer with before behaving
         self.expire_all_media_once = False
 
+    def _summary(self, key: str) -> dict[str, str]:  # the publisher's one-word state of a post, when a test set it
+        post = self.posts[key]
+        return {"summary": post["summary"]} if isinstance(post, dict) and "summary" in post else {}
+
     def handler(self, request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == f"Bearer {KEY}"
         path = request.url.path
@@ -113,7 +117,7 @@ class FakePublisher:
         if path.startswith("/v1/posts/") and request.method == "GET":
             key = path.rsplit("/", 1)[1]
             return (
-                httpx.Response(200, json={"post_key": key, "state": "awaiting_approval"})
+                httpx.Response(200, json={"post_key": key, "state": "awaiting_approval", **self._summary(key)})
                 if key in self.posts
                 else httpx.Response(404, json={"title": "no such post"})
             )

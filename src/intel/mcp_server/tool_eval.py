@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -21,7 +22,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[3]
 TASKS = ROOT / "evals" / "tools" / "tasks.jsonl"
 RESULTS = ROOT / "data" / "evals" / "tools"
-OLLAMA = "http://127.0.0.1:11434/api/chat"
+OLLAMA = os.environ.get("INTEL_OLLAMA_URL", "http://127.0.0.1:11435") + "/api/chat"  # server Ollama via tunnel
 MAX_CALLS = 8
 RESULT_CHARS = 6000  # what one tool result may add to the model's context
 

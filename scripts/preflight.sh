@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # What the Sunday run needs on this Mac, checked BEFORE it starts (called by scripts/weekly.sh once a run is due):
-#   Tailscale connected (the run reaches the VPS through it) and Docker with the dk-rag and mip-postgres databases up
-#   (the market snapshot and the knowledge pack need them). Missing pieces are started if possible and waited for.
+#   Tailscale connected (the run reaches the VPS through it) and the two ssh tunnels to the homelab server's databases,
+#   both from the launchd agent com.dhakakacchi.homelab-tunnel: 127.0.0.1:15434 -> the market database `mip` (the
+#   market snapshot reads it) and 127.0.0.1:15433 -> the knowledge-pack database `rag`. Nothing runs in Docker on this
+#   Mac any more (mip moved to the server in M4.9, dk-rag in M4.4), so Docker is not checked and no container is started.
+#   Tailscale is started if possible and waited for; the tunnels are only checked, not started.
 #   If something stays down: a macOS notification (at most once a day) and exit 1; the run does NOT start, and launchd
 #   tries again at the next hour. A run that started without them would fail or quietly skip steps (2026-10-25).
 # Not Telegram: the bot token lives on the VPS only (CLAUDE.md rule 4), and with Tailscale down the VPS is unreachable.
-# Knobs (tests): PREFLIGHT_WAIT seconds to wait per piece (default 90), PREFLIGHT_POLL seconds between looks (default 3),
+# Knobs (tests): PREFLIGHT_MIP_PORT / PREFLIGHT_RAG_PORT tunnel ports to check (default 15434 / 15433), PREFLIGHT_WAIT seconds to wait per piece (default 90), PREFLIGHT_POLL seconds between looks (default 3),
 #   PREFLIGHT_STATE folder for the once-a-day notification marker (default data/logs).
 set -uo pipefail
 WAIT="${PREFLIGHT_WAIT:-90}"
@@ -14,12 +17,9 @@ STATE="${PREFLIGHT_STATE:-data/logs}"
 problems=()
 
 tailscale_ok() { tailscale status >/dev/null 2>&1; }
-docker_ok() { docker info >/dev/null 2>&1; }
-dbs_ok() {
-  local up
-  up=$(docker ps --format '{{.Names}}' 2>/dev/null) || return 1
-  grep -qx dk-rag <<<"$up" && grep -qx mip-postgres <<<"$up"
-}
+RAG_TUNNEL_PORT="${PREFLIGHT_RAG_PORT:-15433}"
+MIP_TUNNEL_PORT="${PREFLIGHT_MIP_PORT:-15434}"
+tunnel_ok() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; } # ssh -L 127.0.0.1:<port> -> a database on the server
 wait_for() { # poll a check until it passes or WAIT seconds have gone by
   local end=$((SECONDS + WAIT))
   while true; do
@@ -34,16 +34,12 @@ if ! tailscale_ok; then
   open -ga Tailscale >/dev/null 2>&1 || true
   wait_for tailscale_ok || problems+=("Tailscale is not connected")
 fi
-if ! docker_ok; then
-  echo "preflight: Docker is not running; opening it"
-  open -ga Docker >/dev/null 2>&1 || true
-  wait_for docker_ok || problems+=("Docker is not running")
-fi
-if docker_ok && ! dbs_ok; then
-  echo "preflight: starting the dk-rag and mip-postgres databases"
-  docker start dk-rag mip-postgres >/dev/null 2>&1 || true
-  wait_for dbs_ok || problems+=("the dk-rag and mip-postgres databases are not running")
-fi
+for pair in "$MIP_TUNNEL_PORT:mip" "$RAG_TUNNEL_PORT:dk-rag"; do
+  port="${pair%%:*}"; name="${pair#*:}"
+  if ! tunnel_ok "$port"; then
+    wait_for tunnel_ok "$port" || problems+=("the tunnel to the server's $name database is not listening on 127.0.0.1:$port (restart it: launchctl kickstart -k gui/$(id -u)/com.dhakakacchi.homelab-tunnel)")
+  fi
+done
 
 if [ ${#problems[@]} -gt 0 ]; then
   msg=$(IFS=';'; echo "${problems[*]}")
@@ -56,4 +52,4 @@ if [ ${#problems[@]} -gt 0 ]; then
   fi
   exit 1
 fi
-echo "preflight ok: Tailscale and the databases are up"
+echo "preflight ok: Tailscale and the tunnels to the server's mip and dk-rag databases are up"

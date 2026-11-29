@@ -35,7 +35,17 @@ def _pinned() -> sc.StudioConfig:
 
 
 SHIPPED = _pinned()
-ALL_REELS = SHIPPED.with_plan(format_rotation=[])  # the 150-posts scenario: three reels a day, no rotation
+ALL_REELS = SHIPPED.with_plan(format_rotation=[], first_day_offset=1)  # 150 posts: three reels a day from tomorrow
+DAY1 = SHIPPED.with_plan(first_day_offset=1)  # the date tests were written for a plan that starts tomorrow
+# the surface rotation the studio shipped with before the owner's all-ASMR plan (2026-11-07): the mechanism stays tested
+ROTATING = DAY1.with_plan(
+    format_rotation=[
+        ["reel", "reel", "carousel"],
+        ["reel", "reel", "story"],
+        ["reel", "reel", "image"],
+        ["reel", "reel", "landscape"],
+    ]  # fmt: skip
+)
 
 
 # ---------- settings as data ----------
@@ -94,7 +104,7 @@ def test_a_missing_window_time_for_a_platform_is_refused(tmp_path):
 
 
 def test_the_plan_uses_real_dates_with_the_right_offset_across_the_clock_change():
-    days = slots.plan_days(SHIPPED, dt.date(2026, 10, 21))
+    days = slots.plan_days(DAY1, dt.date(2026, 10, 21))
     assert days[0] == dt.date(2026, 10, 22) and len(days) == 10  # no weekday names: ten real dates from tomorrow
     assert slots.clock(SHIPPED, "instagram", "pre_dinner", dt.date(2026, 10, 24)) == "2026-10-24T17:00:00+02:00"
     assert slots.clock(SHIPPED, "instagram", "pre_dinner", dt.date(2026, 10, 26)) == "2026-10-26T17:00:00+01:00"
@@ -249,7 +259,7 @@ def test_every_spec_sent_to_the_renderer_is_a_valid_content_spec_with_all_platfo
 
 
 def test_carousels_reach_only_the_platforms_that_take_slides(tmp_path):
-    w = World(tmp_path, SHIPPED.with_plan(horizon_days=2, format_rotation=[], format_mix=["reel", "carousel", "image"]))
+    w = World(tmp_path, DAY1.with_plan(horizon_days=2, format_rotation=[], format_mix=["reel", "carousel", "image"]))
     assert w.go("drafts") == 0
     s = w.summary()
     assert s["variants"] == {"planned": 2 * (5 + 3 + 4), "made": 24, "held_reasons": {}}
@@ -388,6 +398,15 @@ def test_an_idea_that_already_has_a_post_is_skipped_before_any_ai(world):
     w2 = World(world.data.parent / "w2")
     w2.go("dry-run", suffix="r2")  # a redo key is new
     assert w2.result()[0]["job_id"] == "2026w42-tue13-i1-r2"
+
+
+def test_a_redo_replaces_only_the_cancelled_slots_and_never_doubles_a_live_one(world):
+    world.fake.posts["2026w42-tue13-i1"] = {"post_key": "2026w42-tue13-i1", "summary": "cancelled"}
+    world.fake.posts["2026w42-tue13-i2"] = {"post_key": "2026w42-tue13-i2", "summary": "awaiting_approval"}
+    world.go("dry-run", suffix="r2")
+    by = {r["idea_id"]: r for r in world.result()}
+    assert by["d01i1"]["job_id"] == "2026w42-tue13-i1-r2" and "*" not in by["d01i1"].get("holds", {})
+    assert by["d01i2"]["holds"]["*"]["code"] == "exists" and "still live" in by["d01i2"]["holds"]["*"]["why"]
 
 
 def test_the_start_checks_stop_a_run_before_a_single_token_is_spent(tmp_path):
@@ -736,7 +755,7 @@ def test_a_wish_that_cannot_make_the_format_or_repeats_the_last_look_is_settled_
 
 @pytest.fixture
 def rotating(tmp_path: Path) -> World:
-    return World(tmp_path, SHIPPED.with_plan(horizon_days=4))  # the shipped rotation: carousel, story, image, landscape
+    return World(tmp_path, ROTATING.with_plan(horizon_days=4))  # the rotation: carousel, story, image, landscape
 
 
 def test_the_days_rotate_surfaces_and_each_reaches_only_the_platforms_that_take_it(rotating):
@@ -848,7 +867,7 @@ def test_the_curator_looks_at_the_sheet_proposes_and_fixes_a_refused_word_once(t
 
 
 def test_the_scorer_ranks_every_surface_but_only_gates_reels():
-    cfg = SHIPPED.with_plan(horizon_days=2)  # day 1: reel, reel, carousel
+    cfg = ROTATING.with_plan(horizon_days=2)  # day 1: reel, reel, carousel
     days = slots.plan_days(cfg, TODAY)
     items = slots.probes(cfg, days)
     low = [{"ref": slots.probe_ref(p), "verdict": "rewrite",
@@ -1023,7 +1042,13 @@ def test_a_run_that_lost_power_is_finished_by_the_next_check_without_paying_twic
     )  # one clock, no restart
     assert (
         schedule.decide(
-            SHIPPED.schedule, w.data / "runs", w.data / ".running", {}, "2026-12-01T00:00:00+00:00", now, now
+            SHIPPED.schedule,
+            w.data / "runs",
+            w.data / ".running",
+            {},
+            (now + dt.timedelta(days=30)).isoformat(),
+            now,
+            now,
         ).action
         == "skip"
     )
@@ -1312,7 +1337,7 @@ def test_coverage_says_how_many_days_are_scheduled_and_where_the_next_plan_start
             _row("2026-10-17T20:00:00+02:00"), _row("2026-10-23T23:30:00+02:00"),
             _row("2026-10-30T12:00:00+01:00", "cancelled"),
             _row("2026-10-29T12:00:00+01:00", source="sheet")]  # fmt: skip
-    cov = coverage.coverage(SHIPPED, rows, now)
+    cov = coverage.coverage(DAY1, rows, now)
     assert cov["scheduled_through"] == "2026-10-23" and cov["days_ahead"] == 10
     assert cov["next_start"] == "2026-10-24"  # cancelled posts and the owner's Sheet posts do not count
     assert cov["gaps"] == ["2026-10-16", "2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22"]
@@ -1323,26 +1348,26 @@ def test_coverage_with_nothing_scheduled_or_no_publisher_starts_on_the_plans_own
     from intel.studio import coverage
 
     now = dt.datetime(2026, 10, 13, 10, 0, tzinfo=dt.UTC)
-    empty = coverage.coverage(SHIPPED, [], now)
+    empty = coverage.coverage(DAY1, [], now)
     assert empty["scheduled_through"] is None and empty["next_start"] == "2026-10-14" and empty["known"]
-    down = coverage.coverage(SHIPPED, None, now)
+    down = coverage.coverage(DAY1, None, now)
     assert down["known"] is False and down["next_start"] == "2026-10-14"
     late = [_row("2026-10-13T17:00:00+02:00")]  # today's own slot is history, not a plan
-    assert coverage.coverage(SHIPPED, late, now)["scheduled_through"] is None
+    assert coverage.coverage(DAY1, late, now)["scheduled_through"] is None
 
 
 def test_the_owners_start_date_wins_but_never_lands_in_the_past():
     from intel.studio import coverage
 
     now = dt.datetime(2026, 10, 13, 10, 0, tzinfo=dt.UTC)
-    cov = coverage.coverage(SHIPPED, [_row("2026-10-23T20:00:00+02:00")], now)
-    assert coverage.resolve_start(SHIPPED, cov, None)[0] == dt.date(2026, 10, 24)
-    assert coverage.resolve_start(SHIPPED, cov, dt.date(2026, 11, 2))[0] == dt.date(2026, 11, 2)
-    day, why = coverage.resolve_start(SHIPPED, cov, dt.date(2026, 10, 1))
+    cov = coverage.coverage(DAY1, [_row("2026-10-23T20:00:00+02:00")], now)
+    assert coverage.resolve_start(DAY1, cov, None)[0] == dt.date(2026, 10, 24)
+    assert coverage.resolve_start(DAY1, cov, dt.date(2026, 11, 2))[0] == dt.date(2026, 11, 2)
+    day, why = coverage.resolve_start(DAY1, cov, dt.date(2026, 10, 1))
     assert day == dt.date(2026, 10, 14) and "first possible" in why
-    days = slots.plan_days(SHIPPED, TODAY, dt.date(2026, 10, 24))
+    days = slots.plan_days(DAY1, TODAY, dt.date(2026, 10, 24))
     assert days[0] == dt.date(2026, 10, 24) and len(days) == 10
-    assert slots.plan_days(SHIPPED, TODAY, dt.date(2020, 1, 1))[0] == TODAY + dt.timedelta(days=1)
+    assert slots.plan_days(DAY1, TODAY, dt.date(2020, 1, 1))[0] == TODAY + dt.timedelta(days=1)
 
 
 def test_the_calendar_is_read_a_week_at_a_time_so_the_page_size_never_hides_a_day():
@@ -1490,7 +1515,7 @@ def test_the_shipped_settings_keep_the_calendar_filled_and_the_plan_short(tmp_pa
 
 
 def test_linkedin_gets_a_formal_caption_shape_and_slides_only(tmp_path):
-    w = World(tmp_path, SHIPPED.with_plan(horizon_days=2, format_rotation=[], format_mix=["reel", "carousel", "image"]))
+    w = World(tmp_path, DAY1.with_plan(horizon_days=2, format_rotation=[], format_mix=["reel", "carousel", "image"]))
     assert w.go("drafts") == 0
     task = next(c["task"] for c in w.runner.calls if c["agent"] == "adapter" and "linkedin" in c["task"]["platforms"])
     li = task["platforms"]["linkedin"]
@@ -1498,3 +1523,62 @@ def test_linkedin_gets_a_formal_caption_shape_and_slides_only(tmp_path):
     assert "800 to 1500" in li["caption_shape"] and "formal" in li["feel"] and "Sie" in li["feel"]
     reel_tasks = [c["task"] for c in w.runner.calls if c["agent"] == "adapter" and "tiktok" in c["task"]["platforms"]]
     assert reel_tasks and all("linkedin" not in t["platforms"] for t in reel_tasks)
+
+
+def test_the_owners_style_choice_narrows_the_video_templates_while_the_engine_has_them():
+    """craft.yaml director.video_templates = [asmr] (owner, 2026-11-07): every video idea gets asmr once the reels
+    engine offers it; slides are untouched; an engine without asmr keeps all its video templates."""
+    from intel.studio import director
+    from tests.studio_fakes import REGISTRY
+
+    assert ALL_REELS.craft.director.video_templates == ["asmr"]
+    asmr = {
+        "name": "asmr",
+        "family": "video",
+        "formats": ["9:16", "4:5", "1:1", "16:9"],
+        "variants": ["pure", "whisper", "label"],
+        "music": "none",
+        "needs": "footage",
+    }
+    with_asmr = {**REGISTRY, "asmr": asmr}
+    assert director.candidates(ALL_REELS, with_asmr, "reel") == ["asmr"]
+    assert director.candidates(ALL_REELS, with_asmr, "story") == director.candidates(ALL_REELS, REGISTRY, "story")
+    assert "beat-reel" in director.candidates(ALL_REELS, REGISTRY, "reel")  # older engine: nothing to narrow to
+    one = director.settle(
+        ALL_REELS,
+        {"template": "beat-reel"},
+        ["asmr"],
+        with_asmr,
+        __import__("collections").Counter(),
+        {},
+        "asmr",
+        "k",
+        10,
+    )
+    assert one["template"] == "asmr" and one["variant"] in [
+        "pure",
+        "whisper",
+        "label",
+    ]  # the only option, even right after itself
+
+
+def test_a_run_spreads_the_looks_of_a_template_evenly_and_never_repeats_the_last_one() -> None:
+    from collections import Counter
+
+    from intel.studio import director
+    from tests.studio_fakes import REGISTRY
+
+    looks = ["pure", "whisper", "label", "macro", "snap", "wave", "cinema"]
+    asmr = {**REGISTRY["beat-reel"], "name": "asmr", "variants": looks}
+    reg = {**REGISTRY, "asmr": asmr}
+    used: Counter[str] = Counter()
+    last: dict[str, str] = {}
+    picked = []
+    for n in range(14):
+        wish = {"template": "asmr", "variant": "whisper"}  # a director that always wants the same look
+        out = director.settle(ALL_REELS, wish, ["asmr"], reg, Counter(), last, "asmr", f"j{n}", 14, used)
+        assert out["variant"] != last.get("asmr")
+        picked.append(out["variant"])
+        last["asmr"] = out["variant"]
+        used[f"asmr/{out['variant']}"] += 1
+    assert sorted(Counter(picked).values()) == [2] * 7  # 14 videos, 7 looks: each twice
