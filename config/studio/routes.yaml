@@ -8,6 +8,9 @@ formats:
     render: [video, "9:16"]
     content_type: reel
     targets: {instagram: reel, facebook: video, tiktok: video, youtube: video, threads: video, x: video}
+    # Owner's go 2026-11-30: the scorer ranks the windows but never drops a video. Measured: its live balanced accuracy is
+    # 0.48 on 124 outcomes (chance), it predicts 57% where 36% happen, and monitoring asked for a retrain. Brand rules still gate.
+    gate: false
   carousel:  # 3-5 swipe slides
     make: carousel
     render: [slides, carousel]
@@ -24,7 +27,7 @@ formats:
     make: video
     render: [video, "16:9"]
     content_type: video
-    targets: {facebook: video, youtube: video}
+    targets: {facebook: video, youtube: video, linkedin: video, x: video}
     gate: false      # the scorer ranks the windows but never drops this surface (the owner wants it in the mix)
   image:     # one picture
     make: image

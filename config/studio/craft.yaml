@@ -32,10 +32,11 @@ platforms:
   linkedin:
     role: "the company's professional face: calm, credible, behind the scenes; formal, no hype; the post is read, not scrolled past"
     image: "1-6 pictures as a swipeable set (4:5 portrait works best) or one picture: a person at work, the pot, the kitchen, a clean title slide. Plain and well lit, little text, no sales banners."
+    video: "16:9, 20-40 s, calm and unhurried: the craft behind the dish (the pot, the layering, the packing), the food's own sound, no music. Reads as a company showing its work, not an ad; text kept to one short line."
   x:
     role: "the quick public voice: one sharp line plus the picture or clip; posted by the owner from Telegram"
     image: "one picture (4:5 or 16:9) that reads at thumbnail size; no small text."
-    video: "9:16, under 20 s, the food's own sound; the first second shows the food."
+    video: "9:16 or 16:9, under 20 s, the food's own sound; the first second shows the food."
   threads:
     role: "conversation: one casual thought; a picture or a short clip is a bonus"
     image: "one 4:5 picture with one line; no hashtags."

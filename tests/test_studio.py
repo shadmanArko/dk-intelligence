@@ -32,6 +32,7 @@ def _pinned() -> sc.StudioConfig:
     data["plan"]["horizon_days"] = 10
     data["plan"]["platforms"] = [x for x in data["plan"]["platforms"] if x != "x"]  # X is checked in its own test
     data["plan"]["min_ideas_per_day"] = 0  # the floor has its own test
+    data["routes"]["formats"]["reel"]["gate"] = True  # the scorer-gate mechanism stays tested on reels
     data["schedule"].update(lead_days=4, min_days_between=6)
     return sc.StudioConfig.model_validate(data)
 
@@ -781,7 +782,7 @@ def test_the_days_rotate_surfaces_and_each_reaches_only_the_platforms_that_take_
     assert w.go("drafts") == 0
     s = w.summary()
     assert s["looks"]["formats"] == {"reel": 8, "carousel": 1, "story": 1, "image": 1, "landscape": 1}
-    assert s["variants"]["planned"] == 8 * 5 + 3 + 1 + 4 + 2 == s["variants"]["made"]
+    assert s["variants"]["planned"] == 8 * 5 + 3 + 1 + 4 + 3 == s["variants"]["made"]
     posts = w.fake.posts
     story = next(
         p
@@ -789,7 +790,9 @@ def test_the_days_rotate_surfaces_and_each_reaches_only_the_platforms_that_take_
         if k.endswith("i3") and len(p["variants"]) == 1 and p["variants"][0]["format"] == "story"
     )
     assert story["variants"][0]["platform"] == "instagram" and "caption" not in story["variants"][0]
-    wide = next(p for p in posts.values() if {v["platform"] for v in p["variants"]} == {"youtube", "facebook"})
+    wide = next(
+        p for p in posts.values() if {v["platform"] for v in p["variants"]} == {"youtube", "facebook", "linkedin"}
+    )
     assert {v["format"] for v in wide["variants"]} == {"video"}
     specs = {p.name: json.loads(p.read_text()) for p in w.folder.glob("*.spec.json")}
     assert sorted(s["content"].get("formats", [s["content"].get("size")])[0] for s in specs.values()).count("16:9") == 1

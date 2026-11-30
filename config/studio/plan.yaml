@@ -26,7 +26,9 @@ format_mix: [reel, reel, reel]    # used when format_rotation below is empty
 # Owner's go 2026-11-29: LinkedIn (and other text-led platforms) need pictures, so slot 3 rotates picture surfaces again;
 # slots 1 and 2 stay ASMR videos. These surfaces are never dropped by the scorer (gate: false in routes.yaml).
 format_rotation:
+  - [reel, reel, landscape]   # a 16:9 video: YouTube, Facebook, LinkedIn and X get a video made for them
   - [reel, reel, image]
+  - [reel, reel, landscape]
   - [reel, reel, carousel]
 
 # What the ideas are about. The strategist tags each idea with one pillar; no pillar may take more than max_pillar_share
@@ -34,6 +36,7 @@ format_rotation:
 max_pillar_share: 0.4
 pillars:
   - {name: food, about: "the food itself: the pot, the rice, the meat, the box; close-ups and the moment of opening"}
+  - {name: craft, about: "the sound and craft of the kitchen as a recurring series, one moment and one sound per idea, always shot from the footage we have: 'The lid moment' (the dum seal lifts, the steam), 'Layer by layer' (rice, meat, potato in sequence), 'The first spoon' (the spoon goes through the layers), 'Packing ritual' (box, borhani, bag, handed over), 'Grain by grain' (macro of rice and spice), 'Pot to doorstep' (from the pot to the Saturday pickup). Name the series in the idea; never the same series two days running"}
   - {name: berlin, about: "Berlin: the areas we deliver to, the Saturday ritual of picking up, neighbours"}
   - {name: guests, about: "what guests say, answering a real need from a review (never copy a quote)"}
   - {name: order, about: "how to order for Saturday: the deadline and channels, only as the facts say"}
