@@ -32,7 +32,8 @@
                 "tiktok",
                 "linkedin",
                 "x",
-                "reddit"
+                "reddit",
+                "pinterest"
               ],
               "type": "string"
             },
@@ -611,7 +612,8 @@
                 "tiktok",
                 "linkedin",
                 "x",
-                "reddit"
+                "reddit",
+                "pinterest"
               ],
               "type": "string"
             },

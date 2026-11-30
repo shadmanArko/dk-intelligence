@@ -7,12 +7,12 @@ Connect: stdio `intel mcp serve --profile <p>`, or HTTP `http://127.0.0.1:8766/m
 
 | Profile | Tools | Tool list (tokens, est.) | Prompts |
 |---|---|---|---|
-| `owner` | 21 | 8,568 | caption_ideas, cited_answer, content_plan, image_ideas, role_checker, role_planner, role_producer, role_writer, video_ideas |
+| `owner` | 21 | 8,589 | caption_ideas, cited_answer, content_plan, image_ideas, role_checker, role_planner, role_producer, role_writer, video_ideas |
 | `analyst` | 14 | 5,119 | cited_answer |
-| `planner` | 11 | 4,085 | role_planner |
-| `writer` | 7 | 2,962 | caption_ideas, role_writer |
-| `producer` | 4 | 1,585 | image_ideas, role_producer, video_ideas |
-| `checker` | 6 | 2,452 | role_checker |
+| `planner` | 11 | 4,093 | role_planner |
+| `writer` | 7 | 2,970 | caption_ideas, role_writer |
+| `producer` | 4 | 1,593 | image_ideas, role_producer, video_ideas |
+| `checker` | 6 | 2,461 | role_checker |
 
 ## Tools
 
