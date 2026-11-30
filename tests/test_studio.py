@@ -30,6 +30,8 @@ def _pinned() -> sc.StudioConfig:
     today is checked on its own (`test_the_shipped_settings_keep_the_calendar_filled`)."""
     data = sc.load().model_dump()
     data["plan"]["horizon_days"] = 10
+    data["plan"]["platforms"] = [x for x in data["plan"]["platforms"] if x != "x"]  # X is checked in its own test
+    data["plan"]["min_ideas_per_day"] = 0  # the floor has its own test
     data["schedule"].update(lead_days=4, min_days_between=6)
     return sc.StudioConfig.model_validate(data)
 
@@ -140,6 +142,22 @@ def test_the_scorer_decides_the_window_and_an_idea_that_passes_nowhere_is_report
     everywhere_low = [{**r, "verdict": "rewrite", "scores": {"content_scorer": {"probability": 0.3}}} for r in results]
     ideas, dropped = slots.assign(ALL_REELS, days, slots.read_scores(items, everywhere_low))
     assert not ideas and len(dropped) == 6 and "30%" in dropped[0].why
+
+
+def test_a_day_keeps_at_least_the_minimum_even_when_the_scorer_would_drop_more():
+    cfg = ALL_REELS.with_plan(horizon_days=1, min_ideas_per_day=2)
+    days = slots.plan_days(cfg, TODAY)
+    items = slots.probes(cfg, days)
+    prob = {"pre_dinner": 0.30, "lunch": 0.45, "evening": 0.40}  # every window is below the bar
+    results = [
+        {"ref": slots.probe_ref(p), "verdict": "rewrite", "scores": {"content_scorer": {"probability": prob[p[2]]}}}
+        for p in items
+    ]
+    ideas, dropped = slots.assign(cfg, days, slots.read_scores(items, results))
+    assert sorted(i.window for i in ideas) == ["evening", "lunch"] and len(dropped) == 1  # the two best are kept
+    assert "30%" in dropped[0].why
+    ideas, dropped = slots.assign(cfg.with_plan(min_ideas_per_day=0), days, slots.read_scores(items, results))
+    assert not ideas and len(dropped) == 3  # the floor is the only thing that changed
 
 
 def test_chunks_never_exceed_twenty_and_lose_nothing():
@@ -1582,3 +1600,10 @@ def test_a_run_spreads_the_looks_of_a_template_evenly_and_never_repeats_the_last
         last["asmr"] = out["variant"]
         used[f"asmr/{out['variant']}"] += 1
     assert sorted(Counter(picked).values()) == [2] * 7  # 14 videos, 7 looks: each twice
+
+
+def test_x_is_planned_for_videos_and_single_pictures_but_not_for_carousels():
+    shipped = sc.load()
+    assert "x" in shipped.plan.platforms and shipped.plan.min_ideas_per_day == 2
+    assert "x" in shipped.platforms_for("reel") and "x" in shipped.platforms_for("image")
+    assert "x" not in shipped.platforms_for("carousel")  # a carousel can have more than the 4 images X takes

@@ -174,9 +174,21 @@ def assign(
                     -sum(windows.index(w) * (i + 1) for i, w in enumerate(perm)))  # fmt: skip
 
         best = max(itertools.permutations(windows, len(formats)), key=rank)
-        for (n, fmt), window in zip(formats, best, strict=True):
-            prob, ok = scores.get((day, fmt, window), (None, True))
-            ok = ok or not cfg.routes.formats[fmt].gate
+        placed = [
+            (n, fmt, window, *scores.get((day, fmt, window), (None, True)))
+            for (n, fmt), window in zip(formats, best, strict=True)
+        ]
+        # A floor, so a day is never empty: if the scorer would leave fewer than the minimum, the best-scoring of the
+        # slots it would drop are kept (still in their window, still reported as below the bar in the idea's score).
+        passing = [x for x in placed if x[4] or not cfg.routes.formats[x[1]].gate]
+        rescued = {
+            x[0]
+            for x in sorted((x for x in placed if x not in passing), key=lambda x: -(x[3] or 0.0))[
+                : max(0, cfg.plan.min_ideas_per_day - len(passing))
+            ]
+        }
+        for n, fmt, window, prob, ok in placed:
+            ok = ok or not cfg.routes.formats[fmt].gate or n in rescued
             idea_id = f"d{d_index:02d}i{n}"
             if not ok:
                 pct = round((prob or 0) * 100)

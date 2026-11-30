@@ -3,6 +3,7 @@
 horizon_days: 5           # days one run plans (5 days x 3 ideas = 15 ideas): fewer videos kept on the disks (ADR 0042)
 first_day_offset: 2       # 2 = the plan starts the day after tomorrow (owner, 2026-11-07); 1 = tomorrow; 0 = today
 ideas_per_day: 3          # ideas per day (at most 3: one per posting window, see slots.yaml)
+min_ideas_per_day: 2      # the scorer drops slots it expects below the usual engagement, but a day keeps at least this many
 max_ideas_per_run: 30     # a hard cap on ideas in one run, whatever the two lines above say
 chunk_ideas: 10           # the strategist plans this many ideas per call (about 3 days), so its context stays small
 

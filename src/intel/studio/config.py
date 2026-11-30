@@ -38,6 +38,7 @@ class PlanCfg(_Strict):
     horizon_days: int = Field(ge=1, le=30)
     first_day_offset: int = Field(ge=0, le=7)
     ideas_per_day: int = Field(ge=1, le=3)
+    min_ideas_per_day: int = Field(default=0, ge=0, le=3)  # the scorer may drop slots, but never below this many a day
     max_ideas_per_run: int = Field(ge=1, le=90)
     chunk_ideas: int = Field(ge=1, le=20)
     platforms: list[str] = Field(min_length=1)
