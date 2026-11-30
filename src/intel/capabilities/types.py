@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-Platform = Literal["facebook", "instagram", "threads", "youtube", "tiktok", "linkedin", "x", "reddit"]
+Platform = Literal["facebook", "instagram", "threads", "youtube", "tiktok", "linkedin", "x", "reddit", "pinterest"]
 ResponseFormat = Literal["concise", "detailed"]
 ProblemCode = Literal[
     "INVALID_ARGUMENT",

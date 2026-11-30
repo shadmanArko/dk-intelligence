@@ -19,6 +19,7 @@ CAPTION_LIMIT: dict[str, int] = {
     "x": 280,
     "linkedin": 3000,
     "reddit": 40000,
+    "pinterest": 500,  # the pin description (the publisher allows 500); the title has its own limit of 100
 }
 FIRST_LINE_MAX = 60
 EMOJI_MAX = 4

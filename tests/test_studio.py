@@ -30,7 +30,9 @@ def _pinned() -> sc.StudioConfig:
     today is checked on its own (`test_the_shipped_settings_keep_the_calendar_filled`)."""
     data = sc.load().model_dump()
     data["plan"]["horizon_days"] = 10
-    data["plan"]["platforms"] = [x for x in data["plan"]["platforms"] if x != "x"]  # X is checked in its own test
+    data["plan"]["platforms"] = [
+        x for x in data["plan"]["platforms"] if x not in ("x", "pinterest")
+    ]  # checked in their own test
     data["plan"]["min_ideas_per_day"] = 0  # the floor has its own test
     data["routes"]["formats"]["reel"]["gate"] = True  # the scorer-gate mechanism stays tested on reels
     data["schedule"].update(lead_days=4, min_days_between=6)
