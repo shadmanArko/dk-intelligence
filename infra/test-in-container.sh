@@ -4,6 +4,11 @@
 # test asserts on. The second run must change nothing.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+# Package servers: the test only needs packages, so it uses a mirror that CI runners and laptops reach reliably, and
+# retries (archive.ubuntu.com timed out from GitHub runners on 2026-11-30). Not the playbook's concern.
+sed -i 's#http://archive.ubuntu.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#; s#http://security.ubuntu.com/ubuntu#http://azure.archive.ubuntu.com/ubuntu#' \
+  /etc/apt/sources.list.d/ubuntu.sources 2>/dev/null || true
+echo 'Acquire::Retries "5"; Acquire::http::Timeout "20";' >/etc/apt/apt.conf.d/80-test-retries
 apt-get update -qq >/dev/null && apt-get install -y -qq ansible cron sudo python3 >/dev/null
 useradd -m -s /bin/bash deploy
 printf '%s\n' "0 3 * * * /opt/dhaka-kacchi/dhaka_kacchi_ai_harness/deploy/backup.sh >> /opt/dhaka-kacchi/logs/backup.log 2>&1" \
