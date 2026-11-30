@@ -7,7 +7,7 @@ max_ideas_per_run: 30     # a hard cap on ideas in one run, whatever the two lin
 chunk_ideas: 10           # the strategist plans this many ideas per call (about 3 days), so its context stays small
 
 # One idea becomes one native post per platform below (its own caption and options), from ONE master render.
-platforms: [instagram, facebook, tiktok, youtube, threads, linkedin]
+platforms: [instagram, facebook, tiktok, youtube, threads, linkedin, x]
 primary_platform: instagram   # the platform whose content scorer and grounding pack plan an idea
 
 # The format of idea 1, 2, 3 of each day. reel = a 9:16 video for the five video platforms (LinkedIn is not one: it
