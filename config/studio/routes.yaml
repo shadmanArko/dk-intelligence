@@ -7,7 +7,7 @@ formats:
     make: video
     render: [video, "9:16"]
     content_type: reel
-    targets: {instagram: reel, facebook: video, tiktok: video, youtube: video, threads: video, x: video}
+    targets: {instagram: reel, facebook: video, tiktok: video, youtube: video, threads: video, x: video, pinterest: video}
     # Owner's go 2026-11-30: the scorer ranks the windows but never drops a video. Measured: its live balanced accuracy is
     # 0.48 on 124 outcomes (chance), it predicts 57% where 36% happen, and monitoring asked for a retrain. Brand rules still gate.
     gate: false
@@ -33,17 +33,19 @@ formats:
     make: image
     render: [slides, album]
     content_type: image
-    targets: {instagram: carousel, facebook: photo, threads: image, linkedin: image, x: image}   # one file turns "carousel" into a feed post
+    targets: {instagram: carousel, facebook: photo, threads: image, linkedin: image, x: image, pinterest: image}   # one file turns "carousel" into a feed post
     gate: false      # the scorer ranks the windows but never drops this surface (the owner wants it in the mix)
 
 # Options code sets on every post of a platform. The AI never writes these (a safe default until the owner decides).
 defaults:
   tiktok: {privacy_level: only_me}      # change to public once you trust the output (owner decision, build guide 5.5)
   youtube: {made_for_kids: "no"}
+  pinterest: {board: "Kacchi Biryani Berlin"}   # the owner creates the board by hand; change the name here
 
 # The only options the platform adapter (AI) may write, per platform. Everything else comes from the defaults above.
 adapter_options:
   youtube: [title, description]
+  pinterest: [title, tags]   # the board is set above; no link yet (the owner decides which page a pin opens)
 
 # How a post reads on each platform: creative guidance for the adapter, not a rule (rules come from the publisher and
 # dk_intel). The performance playbook (build guide S4) will replace these lines with what actually worked.
@@ -53,6 +55,7 @@ feel:
   tiktok: "short and punchy; the first words are the hook, written the way you would say it"
   youtube: "no caption: a clear title that says what you will see, and a short description that says what and where"
   threads: "one casual thought, like a message to a friend; short; no '#' symbol (one topic word without '#' at most)"
+  pinterest: "a search-friendly pin: the title names the dish and Berlin in plain words (kacchi biryani Berlin, dum cooking, Saturday dinner); the description says what it is, how it is made and how to order; German first, one short English line; tags are plain topic words, comma separated; no hashtags, no sales banner"
   x: "one sharp line in the voice of a Berlin kitchen: German first, plain words, a little wit; at most 270 characters in total; at most 1 hashtag; no link (the owner adds it)"
   linkedin: "formal and calm, the voice of a company that knows its craft: polite 'Sie' or neutral, never 'du'; no hype, no slang, no exclamation marks, no engagement bait; at most 2 emojis"
 

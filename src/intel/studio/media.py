@@ -33,6 +33,7 @@ SHORT = {
     "threads": "th",
     "linkedin": "li",
     "x": "x",
+    "pinterest": "pi",
 }
 CONTENT_SPEC_VERSION = 1  # contracts/registry.yaml reels.content_spec
 MANIFEST_VERSION = 1  # contracts/registry.yaml reels.manifest
